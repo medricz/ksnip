@@ -29,12 +29,24 @@ bool ImageSaver::save(const QImage &image, const QString &path)
     ensurePathExists(path);
     auto fullPath = ensureFilenameHasFormat(path);
 
-	auto isSuccessful = image.save(fullPath, nullptr, getSaveQuality());
+	// QImage misses some write errors, e.g. on a full disk, so the file is written here
+	QBuffer buffer;
+	auto format = PathHelper::extractFormat(fullPath).toLatin1();
+	auto isSuccessful = image.save(&buffer, format.constData(), getSaveQuality()) && writeFile(fullPath, buffer.data());
 	if (!isSuccessful) {
 		qCritical("Unable to save file '%s'", qPrintable(fullPath));
 	}
 
 	return isSuccessful;
+}
+
+bool ImageSaver::writeFile(const QString &path, const QByteArray &data)
+{
+	QFile file(path);
+	auto isWritten = file.open(QIODevice::WriteOnly) && file.write(data) == data.size();
+	// Some errors only show up on closing the file, e.g. in a network folder
+	file.close();
+	return isWritten && file.error() == QFileDevice::NoError;
 }
 
 void ImageSaver::ensurePathExists(const QString &path)

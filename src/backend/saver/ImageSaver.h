@@ -20,7 +20,9 @@
 #ifndef KSNIP_IMAGESAVER_H
 #define KSNIP_IMAGESAVER_H
 
+#include <QFile>
 #include <QImage>
+#include <QBuffer>
 #include <QFileDialog>
 #include <QCoreApplication>
 
@@ -38,6 +40,7 @@ public:
 private:
     QSharedPointer<IConfig> mConfig;
 
+	static bool writeFile(const QString &path, const QByteArray &data);
 	static void ensurePathExists(const QString &path);
     QString ensureFilenameHasFormat(const QString &path);
 	int getSaveQuality();
