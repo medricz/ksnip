@@ -82,3 +82,6 @@ foreach (UnitTest ${UNITTEST_SRC})
 	target_link_libraries(${UnitTestName} KSNIP_STATIC GTest::gmock Qt${QT_MAJOR_VERSION}::Test)
 	add_test(${UnitTestName} ${UnitTestName})
 endforeach (UnitTest)
+
+add_executable(FullDiskProbe ${CMAKE_CURRENT_SOURCE_DIR}/FullDiskProbe.cpp ${TESTUTILS_SRC})
+target_link_libraries(FullDiskProbe KSNIP_STATIC GTest::gmock Qt${QT_MAJOR_VERSION}::Test)

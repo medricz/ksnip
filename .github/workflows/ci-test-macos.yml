@@ -1,0 +1,62 @@
+name: macOS test
+
+on:
+    push:
+        branches: ['ci-test/**']
+
+permissions:
+    contents: read
+
+jobs:
+    test-macos:
+        runs-on: macos-15
+        env:
+            QT_VERSION: "6.8"
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+              with:
+                  submodules: recursive
+
+            - name: Checkout submodules at latest tags
+              run: bash ./.github/scripts/macos/checkout_submodules_latest_tags.sh
+
+            - name: Set up build variables
+              run: bash ./.github/scripts/setup_build_variables.sh
+
+            - name: Set up macos build variables
+              run: bash ./.github/scripts/macos/setup_macos_build_variables.sh
+
+            - name: Install Qt
+              uses: jurplel/install-qt-action@v4
+              with:
+                  version: "6.8"
+                  host: "mac"
+                  arch: "clang_64"
+                  install-deps: "true"
+
+            - name: Set up GoogleTest
+              run: bash ./.github/scripts/setup_googleTest.sh
+
+            - name: Build
+              env:
+                  BUILD_TESTS: ON
+                  BUILD_TYPE: Debug
+                  USE_SUBMODULE_KCOLORPICKER: ON
+                  USE_SUBMODULE_KIMAGEANNOTATOR: ON
+              run: bash ./.github/scripts/build_ksnip.sh
+
+            - name: Test
+              working-directory: ${{github.workspace}}/build/tests
+              run: ctest --extra-verbose
+
+            - name: Full disk
+              run: |
+                  for fs in HFS+ APFS ExFAT MS-DOS; do
+                      size=12m; [ "$fs" = MS-DOS ] && size=36m; [ "$fs" = APFS ] && size=24m
+                      echo "#### $fs"; rm -f full.dmg
+                      hdiutil create -quiet -size $size -fs "$fs" -volname FULL full.dmg && hdiutil attach -quiet -nobrowse -mountpoint /tmp/full full.dmg || { echo "no image"; continue; }
+                      df -k /tmp/full | tail -1
+                      QT_QPA_PLATFORM=offscreen ./build/tests/FullDiskProbe /tmp/full || echo "exit $?"
+                      hdiutil detach -quiet -force /tmp/full
+                  done
