@@ -20,15 +20,21 @@
 #ifndef KSNIP_FILEURLHELPER_H
 #define KSNIP_FILEURLHELPER_H
 
+#include <QDir>
+#include <QFileInfo>
+#include <QMimeData>
 #include <QUrl>
 
 class FileUrlHelper
 {
 public:
 	static QString toPath(const QString &url);
+	static QString toPath(const QMimeData *mimeData);
+	static QUrl toUrl(const QString &path);
 	static QString toFileUrl(const QString &path);
 
 private:
+	static QString toLiteralPath(const QString &url);
 	static QString filePrefix();
 };
 

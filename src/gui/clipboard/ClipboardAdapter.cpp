@@ -37,7 +37,8 @@ QPixmap ClipboardAdapter::pixmap() const
 
 QString ClipboardAdapter::url() const
 {
-	return FileUrlHelper::toPath(mClipboard->text());
+	auto mimeData = mClipboard->mimeData();
+	return mimeData != nullptr ? FileUrlHelper::toPath(mimeData) : QString();
 }
 
 bool ClipboardAdapter::isPixmap() const

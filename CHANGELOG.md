@@ -9,6 +9,10 @@
 * Fixed: Saving over an image in a format that ksnip cannot write, like GIF, empties the file.
 * Fixed: Cannot compile from source, kImageAnnotatorConfig not found despite being built and installed. ([#1027](https://github.com/ksnip/ksnip/issues/1027))
 * Fixed: On Windows, dark mode left the window title bar light and the System theme did not follow the OS dark mode setting. ([#981](https://github.com/ksnip/ksnip/issues/981))
+* Fixed: Drag and drop does not work for images with non-ASCII characters, # or % in the path, and pasting image files does not work with # or % in the path.
+* Fixed: Dragging out an image that was opened with a relative path does not work or takes another file.
+* Fixed: Saving a pasted spreadsheet cell can overwrite the image that is named in the cell.
+* Fixed: Saving an image that was copied in another application can replace the original with a smaller one or remove its other pages.
 * Fixed: Impossible to use by multiple users on the same machine. ([#975](https://github.com/ksnip/ksnip/issues/975))
 * Fixed: Opens a new window for each capture on Wayland when started with a capture argument, e.g. `ksnip -r`. ([#728](https://github.com/ksnip/ksnip/issues/728))
 * Fixed: User not prompted to save when a capture is requested through the running instance without tabs. ([#357](https://github.com/ksnip/ksnip/issues/357))

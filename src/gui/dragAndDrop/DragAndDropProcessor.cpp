@@ -106,7 +106,9 @@ QStringList DragAndDropProcessor::getUrlsFromMimeData(const QMimeData *mimeData)
 	QStringList urls;
 
 	for (const auto &url : mimeData->urls()) {
-		urls.push_back(FileUrlHelper::toPath(url.toString()));
+		auto path = FileUrlHelper::toPath(url.toString());
+		// Without a path the image can't be opened, the URL is for the error message
+		urls.push_back(path.isEmpty() ? url.toString() : path);
 	}
 
 	return urls;
@@ -126,8 +128,7 @@ void DragAndDropProcessor::createDrag(const DragContent &dragContent)
 {
 	auto imagePath = getPathToDraggedImage(dragContent);
 	auto mimeData = new QMimeData;
-	mimeData->setUrls( { QUrl(FileUrlHelper::toFileUrl(imagePath)) });
-	mimeData->setData(QLatin1String("text/uri-list"), FileUrlHelper::toFileUrl(imagePath).toLatin1());
+	mimeData->setUrls( { FileUrlHelper::toUrl(imagePath) });
 
 	auto icon = QPixmap::fromImage(dragContent.image).scaled(256, 256, Qt::KeepAspectRatio, Qt::FastTransformation);
 	auto drag = new QDrag(this);

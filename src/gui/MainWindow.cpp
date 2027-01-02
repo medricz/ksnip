@@ -723,11 +723,19 @@ void MainWindow::showRotateDialog()
 void MainWindow::pasteFromClipboard()
 {
 	auto pixmap = mClipboard->pixmap();
+	auto path = mClipboard->url();
 
-	if (mClipboard->url().isNull()) {
+	// elementary Photos copies the picture scaled to fit its window, saving it would shrink the original.
+	// Width plus height, because they are swapped when a photo is shown turned.
+	auto fileSize = QPixmap(path).size();
+	auto isSmallerThanFile = pixmap.width() + pixmap.height() < fileSize.width() + fileSize.height();
+
+	// The size is empty without a path, or if Qt can't read the file.
+	// Saving over a file with several images, like the pages of a TIFF, would remove the others.
+	if (fileSize.isEmpty() || isSmallerThanFile || QImageReader(path).imageCount() > 1) {
 		loadImageFromPixmap(pixmap);
 	} else if (!pixmap.isNull()) {
-		CaptureFromFileDto captureDto(pixmap, mClipboard->url());
+		CaptureFromFileDto captureDto(pixmap, path);
 		processImage(captureDto);
 	}
 }
