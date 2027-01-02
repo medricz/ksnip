@@ -19,6 +19,47 @@
 
 #include "ImageSaver.h"
 
+// QImage misses some write errors, e.g. on a full disk, so this file remembers them
+class ImageFile : public QFile
+{
+public:
+	using QFile::QFile;
+
+	bool seek(qint64 position) override
+	{
+		checkForError();
+		auto isSuccessful = QFile::seek(position);
+		mIsWritten = mIsWritten && isSuccessful;
+		return isSuccessful;
+	}
+
+	bool closeAndCheck()
+	{
+		// Some errors only show up on closing the file, e.g. in a network folder
+		close();
+		checkForError();
+		return mIsWritten;
+	}
+
+protected:
+	qint64 writeData(const char *data, qint64 size) override
+	{
+		checkForError();
+		auto writtenSize = QFile::writeData(data, size);
+		mIsWritten = mIsWritten && writtenSize == size;
+		return writtenSize;
+	}
+
+private:
+	bool mIsWritten = true;
+
+	// Seeking and writing reset an earlier error, e.g. from size(), which also writes the buffer
+	void checkForError()
+	{
+		mIsWritten = mIsWritten && error() == NoError;
+	}
+};
+
 ImageSaver::ImageSaver(const QSharedPointer<IConfig> &config) :
 	mConfig(config)
 {
@@ -29,12 +70,20 @@ bool ImageSaver::save(const QImage &image, const QString &path)
     ensurePathExists(path);
     auto fullPath = ensureFilenameHasFormat(path);
 
-	auto isSuccessful = image.save(fullPath, nullptr, getSaveQuality());
+	ImageFile file(fullPath);
+	auto isSuccessful = canWriteFormat(fullPath) && image.save(&file, nullptr, getSaveQuality()) && file.closeAndCheck();
 	if (!isSuccessful) {
 		qCritical("Unable to save file '%s'", qPrintable(fullPath));
 	}
 
 	return isSuccessful;
+}
+
+bool ImageSaver::canWriteFormat(const QString &path)
+{
+	// Asked without the file, because QImage::save() empties an existing file before it notices
+	QBuffer buffer;
+	return QImageWriter(&buffer, QFileInfo(path).suffix().toLatin1()).canWrite();
 }
 
 void ImageSaver::ensurePathExists(const QString &path)
